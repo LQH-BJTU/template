@@ -1,0 +1,9 @@
+每个微服务的文件结构应该是：
+project-name-service-name
+/src
+    /main
+        /java
+        /resources
+    /test
+/target
+pom.xml
