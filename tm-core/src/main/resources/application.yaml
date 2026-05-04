@@ -1,31 +1,33 @@
+server:
+  port: 8080
+
 spring:
   application:
     name: tm-core
   datasource:
-    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
-    username: sa
-    password: 
-    driver-class-name: org.h2.Driver
-  h2:
-    console:
-      enabled: true
-      path: /h2-console
-  jpa:
-    hibernate:
-      ddl-auto: update
-    show-sql: true
-    properties:
-      hibernate:
-        format_sql: true
+    url: jdbc:mysql://localhost:3306/task_management?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: 123456
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
 
-server:
-  port: 8080
+# MyBatis-Plus 配置
+mybatis-plus:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.sustar.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
 
-dubbo:
-  application:
-    name: tm-core
-  protocol:
-    name: dubbo
-    port: 20880
-  registry:
-    address: N/A
+# Dubbo 配置暂时禁用（可选功能）
+# dubbo:
+#   application:
+#     name: tm-core
+#   protocol:
+#     name: dubbo
+#     port: 20880
+#   registry:
+#     address: N/A

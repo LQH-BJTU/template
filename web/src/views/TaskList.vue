@@ -84,7 +84,6 @@ const error = ref('')
 const searchKeyword = ref('')
 const dialogVisible = ref(false)
 const isEditing = ref(false)
-const editingId = ref(null)
 const formData = ref({
   title: '',
   description: '',
@@ -126,15 +125,14 @@ async function handleSearch() {
 
 function showAddDialog() {
   isEditing.value = false
-  editingId.value = null
   formData.value = { title: '', description: '', completed: false }
   dialogVisible.value = true
 }
 
 function editTask(task) {
   isEditing.value = true
-  editingId.value = task.id
   formData.value = {
+    id: task.id,
     title: task.title,
     description: task.description,
     completed: task.completed
@@ -149,7 +147,7 @@ function closeDialog() {
 async function saveTask() {
   try {
     if (isEditing.value) {
-      await taskApi.updateTask(editingId.value, formData.value)
+      await taskApi.updateTask(formData.value)
     } else {
       await taskApi.createTask(formData.value)
     }
@@ -162,7 +160,7 @@ async function saveTask() {
 
 async function toggleTask(task) {
   try {
-    await taskApi.updateTask(task.id, { ...task, completed: !task.completed })
+    await taskApi.updateTask({ id: task.id, completed: !task.completed })
     fetchTasks()
   } catch (e) {
     alert('更新状态失败')

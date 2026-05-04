@@ -18,10 +18,10 @@ export default {
   createTask(task) {
     return apiClient.post('/tasks', task)
   },
-  updateTask(id, task) {
-    return apiClient.put(`/tasks/${id}`, task)
+  updateTask(task) {
+    return apiClient.put('/tasks', task)
   },
   deleteTask(id) {
-    return apiClient.delete(`/tasks/${id}`)
+    return apiClient.delete('/tasks', { data: { id } })
   }
 }

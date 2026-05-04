@@ -7,62 +7,102 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
+/**
+ * 任务控制器
+ * 提供任务管理的 REST API 接口
+ */
 @RestController
 @RequestMapping("/api/tasks")
 public class TaskController {
 
-    // 1. 声明对Service接口的依赖，使用final确保不变性
+    /**
+     * 任务服务接口依赖
+     */
     private final TaskService taskService;
 
-    // 2. 使用构造器注入（推荐方式）
-    // Spring会自动寻找一个TaskService类型的Bean（即TaskServiceImpl实例）并传入
+    /**
+     * 构造器注入任务服务
+     * @param taskService 任务服务实例
+     */
     public TaskController(TaskService taskService) {
         this.taskService = taskService;
     }
 
-    // 3. 修改所有方法，将具体实现委托给taskService
+    /**
+     * 获取所有任务列表
+     * @return 任务列表
+     */
     @GetMapping
     public List<TaskDTO> getAllTasks() {
         return taskService.getAllTasks();
     }
 
+    /**
+     * 根据ID获取任务
+     * @param id 任务ID
+     * @return 任务信息（404如果不存在）
+     */
     @GetMapping("/{id}")
     public ResponseEntity<TaskDTO> getTaskById(@PathVariable Long id) {
-        // service返回Optional，controller负责转换为ResponseEntity
         return taskService.getTaskById(id)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
+    /**
+     * 根据关键词搜索任务
+     * @param keyword 搜索关键词（可选，默认为空）
+     * @return 匹配的任务列表
+     */
     @GetMapping("/search")
     public List<TaskDTO> searchTasks(@RequestParam(name = "keyword", required = false, defaultValue = "") String keyword) {
         return taskService.searchTasks(keyword);
     }
 
+    /**
+     * 创建新任务
+     * @param newTaskDto 新任务信息
+     * @return 创建后的任务信息（201状态码）
+     */
     @PostMapping
     public ResponseEntity<TaskDTO> createTask(@RequestBody TaskDTO newTaskDto) {
-        // 调用service创建任务
         TaskDTO createdTask = taskService.createTask(newTaskDto);
-        // 返回201 Created状态码和创建的对象
         return ResponseEntity.status(HttpStatus.CREATED).body(createdTask);
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<TaskDTO> updateTask(@PathVariable Long id, @RequestBody TaskDTO updatedTaskDto) {
-        // service返回Optional，controller负责转换为ResponseEntity
-        return taskService.updateTask(id, updatedTaskDto)
+    /**
+     * 更新任务（RESTful 风格）
+     * @param updatedTaskDto 更新后的任务信息（必须包含任务ID）
+     * @return 更新后的任务信息（404如果不存在）
+     */
+    @PutMapping
+    public ResponseEntity<TaskDTO> updateTask(@RequestBody TaskDTO updatedTaskDto) {
+        // 验证ID是否存在
+        if (updatedTaskDto.getId() == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        return taskService.updateTask(updatedTaskDto)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteTask(@PathVariable Long id) {
-        // service返回boolean，controller根据结果返回不同状态码
+    /**
+     * 删除任务（RESTful 风格）
+     * @param body 包含任务ID的请求体
+     * @return 204（成功）或404（不存在）
+     */
+    @DeleteMapping
+    public ResponseEntity<Void> deleteTask(@RequestBody Map<String, Long> body) {
+        Long id = body.get("id");
+        if (id == null) {
+            return ResponseEntity.badRequest().build();
+        }
         if (taskService.deleteTask(id)) {
-            return ResponseEntity.noContent().build(); // 204 No Content
+            return ResponseEntity.noContent().build();
         } else {
-            return ResponseEntity.notFound().build(); // 404 Not Found
+            return ResponseEntity.notFound().build();
         }
     }
 }

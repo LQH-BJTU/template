@@ -8,34 +8,41 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.context.request.WebRequest;
 
-// 全局异常处理器
-// @RestControllerAdvice 是 @ControllerAdvice 和 @ResponseBody 的组合
-// 这意味着这个类中的 @ExceptionHandler 方法默认会将其返回值写入响应体
-@ControllerAdvice // 或者使用 @RestControllerAdvice 如果所有处理器都返回响应体
+/**
+ * 全局异常处理器
+ * 统一处理应用中抛出的异常，返回标准化的错误响应
+ */
+@ControllerAdvice
 public class GlobalExceptionHandler {
 
     private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    @ExceptionHandler(ResourceNotFoundException.class) // 指定处理这种类型的异常
+    /**
+     * 处理资源未找到异常
+     * @param ex 异常对象
+     * @param request 请求对象
+     * @return 错误响应
+     */
+    @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleResourceNotFoundException(ResourceNotFoundException ex, WebRequest request) {
-        // 打印错误日志，方便我们排查问题
-        logger.error("Resource not found: {}", ex.getMessage());
-
-        // 创建我们自定义的ErrorResponse对象
+        logger.error("资源未找到: {}", ex.getMessage());
         ErrorResponse errorResponse = new ErrorResponse(
-                HttpStatus.NOT_FOUND.value(), // 404
-                "您请求的资源未找到", // 给用户看的友好信息
-                ex.getMessage() // 原始的、详细的异常信息
+                HttpStatus.NOT_FOUND.value(),
+                "您请求的资源未找到",
+                ex.getMessage()
         );
-
-        // 返回一个ResponseEntity，可以精细控制HTTP状态码和响应体
         return new ResponseEntity<>(errorResponse, HttpStatus.NOT_FOUND);
     }
 
-    // 处理IllegalArgumentException (例如，Controller中手动校验参数失败时抛出)
+    /**
+     * 处理非法参数异常
+     * @param ex 异常对象
+     * @param request 请求对象
+     * @return 错误响应
+     */
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> handleIllegalArgumentException(IllegalArgumentException ex, WebRequest request) {
-        logger.warn("Illegal argument: {}", ex.getMessage(), ex);
+        logger.warn("非法参数: {}", ex.getMessage(), ex);
         ErrorResponse errorResponse = new ErrorResponse(
                 HttpStatus.BAD_REQUEST.value(),
                 "请求参数无效",
@@ -44,15 +51,19 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
     }
 
-    // 通用异常处理器，处理所有其他未被专门处理的异常
-    // 确保这个处理器在最后，或者其处理的异常类型是最泛化的 (Exception.class)
+    /**
+     * 处理所有其他未被专门处理的异常
+     * @param ex 异常对象
+     * @param request 请求对象
+     * @return 错误响应
+     */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGlobalException(Exception ex, WebRequest request) {
-        logger.error("An unexpected error occurred: {}", ex.getMessage(), ex); // 记录严重错误
+        logger.error("发生意外错误: {}", ex.getMessage(), ex);
         ErrorResponse errorResponse = new ErrorResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
                 "服务器内部发生错误，请稍后再试",
-                ex.getClass().getSimpleName() + ": " + ex.getMessage() // 可以选择不暴露具体异常类型给客户端
+                ex.getClass().getSimpleName() + ": " + ex.getMessage()
         );
         return new ResponseEntity<>(errorResponse, HttpStatus.INTERNAL_SERVER_ERROR);
     }
